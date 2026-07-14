@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Imagen Interactiva Pro - Plantilla Web</title>
+  <!-- Tailwind CSS para diseño moderno y responsivo -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Iconos Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @keyframes custom-ping {
+      0% { transform: scale(1); opacity: 1; }
+      70%, 100% { transform: scale(2.2); opacity: 0; }
+    }
+    .animate-custom-ping {
+      animation: custom-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
+
+  <!-- Encabezado Principal -->
+  <header class="py-12 px-6 max-w-6xl mx-auto text-center">
+    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold uppercase tracking-wider mb-4">
+      <i data-lucide="sparkles" class="w-3 h-3"></i> Plantilla Interactiva Enriquecida
+    </div>
+    <h1 id="main-title" class="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-white mb-4 bg-gradient-to-r from-white via-slate-200 to-indigo-200 bg-clip-text text-transparent">
+      Cargando Título...
+    </h1>
+    <p id="main-intro" class="text-slate-400 text-base md:text-lg max-w-2xl mx-auto leading-relaxed">
+      Cargando texto de introducción...
+    </p>
+  </header>
+
+  <!-- Panel de Control del Creador (Herramienta de Edición) -->
+  <div class="max-w-5xl mx-auto w-full px-6 mb-6">
+    <div class="bg-slate-800/80 border border-slate-700/50 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 backdrop-blur-md shadow-xl">
+      <div class="flex items-center gap-3">
+        <div class="p-2 rounded-xl bg-indigo-500/10 text-indigo-400">
+          <i data-lucide="edit-3" class="w-5 h-5 animate-pulse"></i>
+        </div>
+        <div>
+          <h3 class="font-bold text-slate-200 text-sm">Modo Asistente de Posicionamiento</h3>
+          <p class="text-xs text-slate-400">Actívalo para obtener coordenadas haciendo clic en la imagen.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+        <button id="toggle-edit-mode" class="px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center gap-2">
+          <i data-lucide="eye" class="w-4 h-4"></i> Activar Modo Coordenadas
+        </button>
+      </div>
+    </div>
+
+    <!-- Alerta flotante para coordenadas copiadas -->
+    <div id="coordinate-box" class="hidden mt-3 bg-indigo-950/80 border border-indigo-500/30 rounded-xl p-4 text-xs font-mono text-indigo-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 animate-fadeIn">
+      <div>
+        <p class="font-semibold text-indigo-300 mb-1">📍 ¡Punto Capturado con éxito!</p>
+        <p>Copia estos valores en tu objeto de configuración JavaScript:</p>
+        <div class="mt-2 bg-black/40 p-2 rounded border border-indigo-950 text-[11px] text-emerald-400 select-all" id="code-snippet">
+          x: 50.0, y: 50.0
+        </div>
+      </div>
+      <button id="btn-copy-code" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-sans font-bold transition-all text-xs shrink-0 flex items-center gap-1.5">
+        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Código
+      </button>
+    </div>
+  </div>
+
+  <!-- Contenedor del Mapa / Imagen Interactiva -->
+  <main class="flex-grow max-w-5xl mx-auto w-full px-6 pb-20">
+    <div class="relative w-full rounded-2xl md:rounded-3xl overflow-hidden border border-slate-700 bg-slate-950 shadow-2xl group" id="interactive-container">
+      
+      <!-- Imagen de Fondo (Se adapta a la relación 16:9) -->
+      <img id="bg-image" src="" alt="Fondo Interactivo" class="w-full h-full object-cover select-none pointer-events-none transition-all duration-700 opacity-90" style="aspect-ratio: 16/9; max-height: 70vh;">
+      
+      <!-- Capa de superposición en Modo de Edición -->
+      <div id="editor-overlay" class="absolute inset-0 bg-indigo-900/10 cursor-crosshair hidden z-10 items-center justify-center">
+        <div class="absolute top-4 left-4 bg-indigo-600 text-white font-bold text-[10px] uppercase tracking-widest px-3 py-1 rounded-full shadow-lg pointer-events-none flex items-center gap-1">
+          <span class="w-1.5 h-1.5 bg-white rounded-full animate-ping"></span> Modo Coordenadas Activo
+        </div>
+      </div>
+
+      <!-- Contenedor de Hotspots Dinámicos -->
+      <div id="hotspots-wrapper" class="absolute inset-0 z-20 pointer-events-auto">
+        <!-- Los puntos interactivos con iconos y textos guía se inyectan aquí -->
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Ventana Modal de Contenido -->
+  <div id="modal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md hidden transition-all duration-300 opacity-0">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-3xl w-full shadow-2xl overflow-hidden transform scale-95 transition-all duration-300 max-h-[90vh] flex flex-col" id="modal-card">
+      
+      <!-- Cabecera del Modal -->
+      <div class="p-6 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
+        <h2 id="modal-title" class="text-xl md:text-2xl font-black text-white leading-tight">Título del Punto</h2>
+        <button id="close-modal" class="p-2 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white transition-all" aria-label="Cerrar Ventana">
+          <i data-lucide="x" class="w-6 h-6"></i>
+        </button>
+      </div>
+
+      <!-- Contenido del Modal (Scrollable) -->
+      <div class="p-6 overflow-y-auto space-y-6 flex-1">
+        
+        <!-- Contenedor del Video de YouTube -->
+        <div class="w-full aspect-video rounded-xl overflow-hidden bg-black border border-slate-800 shadow-inner relative">
+          <iframe id="modal-iframe" class="w-full h-full absolute inset-0" src="" title="Reproductor de video interactivo" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+        </div>
+
+        <!-- Descripción -->
+        <div class="space-y-4">
+          <h3 class="text-xs uppercase font-bold tracking-widest text-indigo-400 flex items-center gap-1.5">
+            <i data-lucide="file-text" class="w-4 h-4"></i> Información Detallada
+          </h3>
+          <p id="modal-description" class="text-slate-300 text-sm md:text-base leading-relaxed whitespace-pre-line">
+            Texto descriptivo aquí.
+          </p>
+        </div>
+
+      </div>
+
+      <!-- Pie del Modal -->
+      <div class="p-4 bg-slate-950/40 border-t border-slate-800/60 flex justify-end">
+        <button id="btn-done-modal" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-lg shadow-indigo-600/20">
+          Entendido, cerrar
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Pie de página -->
+  <footer class="py-6 border-t border-slate-800/50 text-center text-xs text-slate-500 mt-auto">
+    <p>Desarrollado con fines educativos y de presentación interactiva corporativa.</p>
+  </footer>
+
+  <!-- ================================================================= -->
+  <!-- CONFIGURACIÓN Y LÓGICA DE PROGRAMACIÓN (FÁCIL DE EDITAR) -->
+  <!-- ================================================================= -->
+  <script>
+    /**
+     * CONFIGURACIÓN PRINCIPAL DE LA PLANTILLA
+     * Modifica este objeto para actualizar todo el contenido del sitio web sin tocar el código HTML.
+     */
+    const WEB_CONFIG = {
+      titulo: "El Universo Interactivo",
+      introduccion: "Haz clic en los diferentes iconos flotantes de la imagen para descubrir información clave, videos y detalles fascinantes sobre cada uno de los cuerpos celestes de nuestro sistema.",
+      imagenFondo: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1600&q=80",
+      
+      // Colección de los 8 puntos de interacción.
+      // - 'icono': Atributo válido de Lucide Icons (ej: sun, globe, rocket, disc, etc.)
+      // - 'guia': Texto corto (1 o 2 palabras) que se renderiza directamente abajo del punto
+      puntos: [
+        {
+          id: 1,
+          x: 10.5,
+          y: 20.0,
+          color: "amber",
+          icono: "sun",
+          guia: "Ver Sol",
+          titulo: "El Sol: Nuestra Estrella Vital",
+          descripcion: "El Sol es una enorme bola de plasma caliente en el centro de nuestro sistema solar, alimentada por reacciones de fusión nuclear en su núcleo. Representa más del 99% de toda la masa del sistema solar y es la fuente primordial de energía para la vida en la Tierra.",
+          youtubeID: "dQw4w9WgXcQ"
+        },
+        {
+          id: 2,
+          x: 28.3,
+          y: 45.5,
+          color: "indigo",
+          icono: "orbit",
+          guia: "Ver Mercurio",
+          titulo: "Mercurio: El Planeta de Hierro",
+          descripcion: "Mercurio es el planeta más cercano al Sol y el más pequeño de nuestro sistema solar. Debido a su falta de atmósfera sustancial, experimenta temperaturas extremas que van desde los gélidos -180 °C en la noche hasta los abrasadores 430 °C durante el día.",
+          youtubeID: "dQw4w9WgXcQ"
+        },
+        {
+          id: 3,
+          x: 42.0,
+          y: 30.2,
+          color: "rose",
+          icono: "flame",
+          guia: "Ver Venus",
+          titulo: "Venus: El Infierno Invernadero",
+          descripcion: "Venus tiene una densa atmósfera atrapada en un efecto invernadero desbocado, convirtiéndose en el planeta más caliente de todos. Con nubes ácidas y una presión aplastante en su superficie, es un destino cósmico inhóspito.",
+          youtubeID: "dQw4w9WgXcQ"
+        },
+        {
+          id: 4,
+          x: 55.4,
+          y: 65.8,
+          color: "emerald",
+          icono: "globe",
+          guia: "Ver Tierra",
+          titulo: "La Tierra: El Oasis Azul",
+          descripcion: "Nuestro hogar es el único planeta conocido que alberga vida. Su atmósfera rica en oxígeno, sus inmensos océanos de agua líquida y su campo magnético protector crean las condiciones idóneas para una rica y maravillosa biodiversidad.",
+          youtubeID: "dQw4w9WgXcQ"
+        },
+        {
+          id: 5,
+          x: 68.7,
+          y: 35.0,
+          color: "rose",
+          icono: "rocket",
+          guia: "Explorar Marte",
+          titulo: "Marte: El Próximo Límite Humano",
+          descripcion: "Marte, el planeta rojo, posee dunas polvorientas, antiguos lechos de ríos secos y el volcán más grande del sistema solar (el Monte Olimpo). Actualmente es el foco principal de misiones robóticas internacionales destinadas a buscar rastros de vida microscópica del pasado.",
+          youtubeID: "dQw4w9WgXcQ"
+        },
+        {
+          id: 6,
+          x: 78.1,
+          y: 22.4,
+          color: "amber",
+          icono: "sparkles",
+          guia: "Ver Júpiter",
+          titulo: "Júpiter: El Gigante Gaseoso",
+          descripcion: "Júpiter es más grande que todos los demás planetas del sistema solar combinados. Es famoso por su Gran Mancha Roja, una tormenta descomunal tres veces más grande que la Tierra que lleva rugiendo cientos de años.",
+          youtubeID: "dQw4w9WgXcQ"
+        },
+        {
+          id: 7,
+          x: 84.5,
+          y: 70.0,
+          color: "sky",
+          icono: "disc",
+          guia: "Ver Saturno",
+          titulo: "Saturno: Las Joyas Anilladas",
+          descripcion: "Saturno destaca por su asombroso sistema de anillos brillantes hechos de hielo y polvo cósmico. Es una inmensa bola de hidrógeno y helio con decenas de lunas fascinantes, incluyendo a Titán y Encélado.",
+          youtubeID: "dQw4w9WgXcQ"
+        },
+        {
+          id: 8,
+          x: 92.2,
+          y: 48.0,
+          color: "indigo",
+          icono: "snowflake",
+          guia: "Ver Urano",
+          titulo: "Urano y Neptuno: Gigantes de Hielo",
+          descripcion: "Ubicados en las afueras más frías del sistema solar, estos mundos de color azulado están compuestos por fluidos densos de agua, amoniaco y metano sobre un núcleo rocoso. Urano tiene la peculiaridad de rotar completamente de lado.",
+          youtubeID: "dQw4w9WgXcQ"
+        }
+      ]
+    };
+
+    // Elementos del DOM
+    const mainTitle = document.getElementById('main-title');
+    const mainIntro = document.getElementById('main-intro');
+    const bgImage = document.getElementById('bg-image');
+    const hotspotsWrapper = document.getElementById('hotspots-wrapper');
+    const interactiveContainer = document.getElementById('interactive-container');
+    
+    // Modal
+    const modal = document.getElementById('modal');
+    const modalCard = document.getElementById('modal-card');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDescription = document.getElementById('modal-description');
+    const modalIframe = document.getElementById('modal-iframe');
+    const closeModalBtn = document.getElementById('close-modal');
+    const btnDoneModal = document.getElementById('btn-done-modal');
+
+    // Herramientas de Edición
+    const toggleEditModeBtn = document.getElementById('toggle-edit-mode');
+    const editorOverlay = document.getElementById('editor-overlay');
+    const coordinateBox = document.getElementById('coordinate-box');
+    const codeSnippet = document.getElementById('code-snippet');
+    const btnCopyCode = document.getElementById('btn-copy-code');
+    
+    let editMode = false;
+    let selectedCoordinates = { x: 0, y: 0 };
+
+    /**
+     * Inicializa los datos configurados en la interfaz
+     */
+    function initApp() {
+      mainTitle.textContent = WEB_CONFIG.titulo;
+      mainIntro.textContent = WEB_CONFIG.introduccion;
+      bgImage.src = WEB_CONFIG.imagenFondo;
+      
+      renderHotspots();
+    }
+
+    /**
+     * Renderiza los hotspots basados en el arreglo WEB_CONFIG.puntos
+     * Incorpora posicionamiento mediante centrado absoluto y etiquetas de texto guía debajo de cada icono.
+     */
+    function renderHotspots() {
+      hotspotsWrapper.innerHTML = '';
+      
+      WEB_CONFIG.puntos.forEach(punto => {
+        const colorPalette = {
+          indigo: { ring: "bg-indigo-500", ping: "bg-indigo-400", hover: "hover:bg-indigo-400" },
+          emerald: { ring: "bg-emerald-500", ping: "bg-emerald-400", hover: "hover:bg-emerald-400" },
+          amber: { ring: "bg-amber-500", ping: "bg-amber-400", hover: "hover:bg-amber-400" },
+          rose: { ring: "bg-rose-500", ping: "bg-rose-400", hover: "hover:bg-rose-400" },
+          sky: { ring: "bg-sky-500", ping: "bg-sky-400", hover: "hover:bg-sky-400" }
+        };
+
+        const theme = colorPalette[punto.color] || colorPalette.indigo;
+
+        // Contenedor principal del Hotspot centrado en sus coordenadas
+        const hotspotNode = document.createElement('div');
+        hotspotNode.className = `absolute z-30 flex flex-col items-center -translate-x-1/2 -translate-y-1/2 group cursor-pointer transition-all duration-300`;
+        hotspotNode.style.left = `${punto.x}%`;
+        hotspotNode.style.top = `${punto.y}%`;
+
+        // Botón circular del icono con onda pulsante
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `w-9 h-9 rounded-full flex items-center justify-center focus:outline-none transition-all duration-300 transform group-hover:scale-110 relative shadow-xl`;
+        button.innerHTML = `
+          <span class="absolute inline-flex h-full w-full rounded-full ${theme.ping} opacity-75 animate-custom-ping"></span>
+          <span class="relative inline-flex rounded-full h-7 w-7 ${theme.ring} items-center justify-center border-2 border-white text-white shadow-md">
+            <i data-lucide="${punto.icono || 'info'}" class="w-3.5 h-3.5"></i>
+          </span>
+        `;
+
+        // Etiqueta guía de navegación de 1 o 2 palabras situada debajo del botón
+        const label = document.createElement('span');
+        label.className = `mt-1 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-widest text-slate-100 bg-slate-950/80 border border-slate-700/60 rounded-md backdrop-blur-sm pointer-events-none shadow-md transition-all duration-300 group-hover:bg-indigo-600 group-hover:border-indigo-400 group-hover:text-white whitespace-nowrap`;
+        label.textContent = punto.guia || "Ver más";
+
+        // Ensamblado
+        hotspotNode.appendChild(button);
+        hotspotNode.appendChild(label);
+
+        // Evento para abrir el modal explicativo
+        hotspotNode.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!editMode) {
+            openPointModal(punto);
+          }
+        });
+
+        hotspotsWrapper.appendChild(hotspotNode);
+      });
+
+      // Renderizar los iconos Lucide creados dinámicamente
+      lucide.createIcons();
+    }
+
+    /**
+     * Abre el modal, asigna los datos correspondientes e inyecta de forma segura el video de YouTube
+     */
+    function openPointModal(punto) {
+      modalTitle.textContent = punto.titulo;
+      modalDescription.textContent = punto.descripcion;
+      
+      // Cargar video de youtube seguro con el ID correspondiente
+      modalIframe.src = `https://www.youtube-nocookie.com/embed/${punto.youtubeID}?autoplay=0&rel=0`;
+
+      // Efecto fluido de apertura
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        modal.classList.remove('opacity-0');
+        modalCard.classList.remove('scale-95');
+      }, 50);
+    }
+
+    /**
+     * Cierra la ventana modal y destruye el iframe temporalmente para pausar el audio del video
+     */
+    function closeModal() {
+      modal.classList.add('opacity-0');
+      modalCard.classList.add('scale-95');
+      modalIframe.src = ''; // Detiene el reproductor
+
+      setTimeout(() => {
+        modal.classList.add('hidden');
+      }, 300);
+    }
+
+    // Eventos de control del modal
+    closeModalBtn.addEventListener('click', closeModal);
+    btnDoneModal.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        closeModal();
+      }
+    });
+
+    /**
+     * Activa o desactiva la cuadrícula interactiva para que puedas mapear nuevas ubicaciones
+     */
+    toggleEditModeBtn.addEventListener('click', () => {
+      editMode = !editMode;
+      
+      if (editMode) {
+        toggleEditModeBtn.className = "px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-2 shadow-lg shadow-indigo-600/30";
+        toggleEditModeBtn.innerHTML = `<i data-lucide="eye-off" class="w-4 h-4"></i> Desactivar Modo Coordenadas`;
+        editorOverlay.classList.remove('hidden');
+        editorOverlay.classList.add('flex');
+        hotspotsWrapper.style.pointerEvents = 'none'; // Evita interferencias de los hotspots actuales
+      } else {
+        toggleEditModeBtn.className = "px-4 py-2 rounded-xl text-xs font-bold transition-all duration-300 bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center gap-2";
+        toggleEditModeBtn.innerHTML = `<i data-lucide="eye" class="w-4 h-4"></i> Activar Modo Coordenadas`;
+        editorOverlay.classList.add('hidden');
+        editorOverlay.classList.remove('flex');
+        coordinateBox.classList.add('hidden');
+        hotspotsWrapper.style.pointerEvents = 'auto'; // Reactiva hotspots
+        
+        // Quita el marcador temporal si existe
+        const oldMarker = document.getElementById('temp-marker');
+        if (oldMarker) oldMarker.remove();
+      }
+      lucide.createIcons();
+    });
+
+    /**
+     * Calcula coordenadas porcentuales limpias al hacer clic sobre la imagen interactiva
+     */
+    interactiveContainer.addEventListener('click', (e) => {
+      if (!editMode) return;
+
+      const rect = interactiveContainer.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const clickY = e.clientY - rect.top;
+      
+      const pctX = parseFloat(((clickX / rect.width) * 100).toFixed(1));
+      const pctY = parseFloat(((clickY / rect.height) * 100).toFixed(1));
+
+      selectedCoordinates = { x: pctX, y: pctY };
+
+      // Imprime el fragmento listo para copiar a tu WEB_CONFIG
+      codeSnippet.textContent = `x: ${pctX}, y: ${pctY}, icono: "globe", guia: "Mi Punto",`;
+      coordinateBox.classList.remove('hidden');
+
+      // Coloca un pin temporal para ver la posición
+      showTemporaryMarker(pctX, pctY);
+    });
+
+    /**
+     * Coloca un marcador temporal estético del punto capturado
+     */
+    function showTemporaryMarker(x, y) {
+      const oldMarker = document.getElementById('temp-marker');
+      if (oldMarker) oldMarker.remove();
+
+      const tempMarker = document.createElement('div');
+      tempMarker.id = 'temp-marker';
+      tempMarker.className = 'absolute z-40 w-5 h-5 -ml-2.5 -mt-2.5 bg-emerald-500 rounded-full border-2 border-white shadow-lg pointer-events-none animate-bounce';
+      tempMarker.style.left = `${x}%`;
+      tempMarker.style.top = `${y}%`;
+      interactiveContainer.appendChild(tempMarker);
+    }
+
+    /**
+     * Funcionalidad para copiar el fragmento de código generado en el portapapeles
+     */
+    btnCopyCode.addEventListener('click', () => {
+      const textToCopy = `x: ${selectedCoordinates.x}, y: ${selectedCoordinates.y}, icono: "globe", guia: "Mi Punto",`;
+      const tempTextArea = document.createElement('textarea');
+      tempTextArea.value = textToCopy;
+      document.body.appendChild(tempTextArea);
+      tempTextArea.select();
+      
+      try {
+        const success = document.execCommand('copy');
+        if (success) {
+          const originalText = btnCopyCode.innerHTML;
+          btnCopyCode.className = "px-3 py-1.5 bg-emerald-600 text-white rounded-lg font-sans font-bold transition-all text-xs shrink-0 flex items-center gap-1.5";
+          btnCopyCode.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i> ¡Copiado!`;
+          lucide.createIcons();
+          
+          setTimeout(() => {
+            btnCopyCode.className = "px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-sans font-bold transition-all text-xs shrink-0 flex items-center gap-1.5";
+            btnCopyCode.innerHTML = originalText;
+            lucide.createIcons();
+          }, 2000);
+        }
+      } catch (err) {
+        console.error("No se pudo copiar: ", err);
+      } finally {
+        document.body.removeChild(tempTextArea);
+      }
+    });
+
+    // Carga inicial
+    window.onload = initApp;
+  </script>
+</body>
+</html>
